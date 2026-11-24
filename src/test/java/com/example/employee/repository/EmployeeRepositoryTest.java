@@ -60,7 +60,7 @@ public class EmployeeRepositoryTest {
         Employee updatedEmployee = repository.getEmployeeById(101);
         assertEquals(EmployeeOperationResult.SUCCESS, result);
         assertEquals("Software Engineering", updatedEmployee.getDepartment());
-        assertEquals(26000000, updatedEmployee.getSalary());
+        assertEquals(new BigDecimal("26000000"), updatedEmployee.getSalary());
     }
 
     @Test
@@ -106,7 +106,7 @@ public class EmployeeRepositoryTest {
         Employee employee = repository.getHighestSalaryEmployee();
         assertNotNull(employee);
         assertEquals(102, employee.getEmployeeId());
-        assertEquals(26000000, employee.getSalary());
+        assertEquals(new BigDecimal("26000000"), employee.getSalary());
     }
 
     @Test

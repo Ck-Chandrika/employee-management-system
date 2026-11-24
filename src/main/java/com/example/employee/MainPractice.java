@@ -8,6 +8,7 @@ import com.example.employee.repository.EmployeeRepository;
 import com.example.employee.service.EmployeeService;
 
 //import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.InputMismatchException;
 import java.util.List;
 import java.util.Scanner;
@@ -75,7 +76,7 @@ public class MainPractice {
 //                    System.out.println("Enter Employee Salary : ");
 //                    if(scanner.hasNextDouble()){
 //                        double salary = scanner.nextDouble();
-                    double salary = readDouble(scanner, "Enter Employee Salary : ");
+                    BigDecimal salary = readBigDecimal(scanner, "Enter Employee Salary : ");
                     Employee employee = new Employee(id, name, department, salary);
                     EmployeeOperationResult result = employeeService.addEmployee(employee);
                     switch(result){
@@ -173,7 +174,9 @@ public class MainPractice {
 //                        break;
 //                    }
 //                    double newSalary = scanner.nextDouble();
-                    double newSalary = readDouble(scanner, "Enter Employee Salary : ");
+//                    double newSalary = readDouble(scanner, "Enter Employee Salary : ");
+
+                    BigDecimal newSalary = readBigDecimal(scanner, "Enter Employee Salary : ");
 //                    if(newSalary <= 0){
 //                        System.out.println("Salary must be greater than 0.");
 //                        break;
@@ -404,6 +407,16 @@ public class MainPractice {
             } catch(InputMismatchException e){
                 System.out.println("Please enter a valid numeric value.");
                 scanner.nextLine();
+            }
+        }
+    }
+    public static BigDecimal readBigDecimal(Scanner scanner, String message) {
+        while(true) {
+            System.out.print(message);
+            try{
+                return new BigDecimal(scanner.nextLine().trim());
+            } catch(InputMismatchException e){
+                System.out.println("Please enter a valid numeric value.");
             }
         }
     }

@@ -218,19 +218,6 @@ public class Main {
             }
         }
     }
-    public static double readDouble(Scanner scanner, String message) {
-        while(true){
-            System.out.print(message);
-            try{
-                double value = scanner.nextDouble();
-                scanner.nextLine();
-                return value;
-            } catch(InputMismatchException e){
-                System.out.println("Please enter a valid numeric value.");
-                scanner.nextLine();
-            }
-        }
-    }
     public static BigDecimal readBigDecimal(Scanner scanner, String message) {
         while(true) {
             System.out.print(message);

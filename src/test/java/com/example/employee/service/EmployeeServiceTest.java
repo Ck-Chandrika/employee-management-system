@@ -162,13 +162,13 @@ public class EmployeeServiceTest {
 
     @Test
     void shouldRejectNaNSalary() {
-        Employee employee = new Employee(101, "Chandrika", "Software", Double.NaN);
+        Employee employee = new Employee(101, "Chandrika", "Software", BigDecimal.ZERO);//Double.NaN
         assertThrows(InvalidSalaryException.class, () -> service.addEmployee(employee));
     }
 
     @Test
     void shouldRejectInfiniteSalary(){
-        Employee employee = new Employee(101, "Chandrika", "Software", Double.POSITIVE_INFINITY);
+        Employee employee = new Employee(101, "Chandrika", "Software", null);//Double.POSITIVE_INFINITY
         assertThrows(InvalidSalaryException.class, () -> service.addEmployee(employee));
     }
 

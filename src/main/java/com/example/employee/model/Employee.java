@@ -8,7 +8,7 @@ public class Employee {
     private String department;
     private BigDecimal salary;
 
-    public Employee(int employeeId, String employeeName,  String department, BigDecimal  salary) {
+    public Employee(int employeeId, String employeeName,  String department, BigDecimal salary) {
         this.employeeId = employeeId;
         this.employeeName = employeeName;
         this.department = department;
