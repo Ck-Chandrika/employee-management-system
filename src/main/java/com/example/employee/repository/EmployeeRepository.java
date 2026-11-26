@@ -14,11 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EmployeeRepository {
-    // List<Employee> - a collection that stores Employee objects
-    // ArrayList<>() - the actual implementation of the list
-    // private - prevents other classes to directly accessing the list
-    // final - prevents assigning different list to the employees variable
-    private final List<Employee> employees = new ArrayList<>();
     public EmployeeOperationResult addEmployee(Employee employee) throws SQLException{
         String sql = """
                     INSERT INTO employees

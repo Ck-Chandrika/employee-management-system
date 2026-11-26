@@ -9,6 +9,7 @@ import com.example.employee.service.EmployeeService;
 
 //import java.io.IOException;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.InputMismatchException;
 import java.util.List;
 import java.util.Scanner;
@@ -16,7 +17,7 @@ import java.util.Scanner;
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class MainPractice {
-    public static void main(String[] args) throws InvalidSalaryException {
+    public static void main(String[] args) throws InvalidSalaryException, SQLException {
         Test test = new Test();
         test.test();
 //        System.out.println(Double.isFinite(1000.0));       // true
@@ -415,7 +416,7 @@ public class MainPractice {
             System.out.print(message);
             try{
                 return new BigDecimal(scanner.nextLine().trim());
-            } catch(InputMismatchException e){
+            } catch(NumberFormatException e){
                 System.out.println("Please enter a valid numeric value.");
             }
         }
