@@ -1,14 +1,17 @@
 package com.example.employee.repository;
 
+import com.example.employee.config.DatabaseConnection;
 import com.example.employee.enums.EmployeeOperationResult;
 import com.example.employee.model.Employee;
 import com.example.employee.model.EmployeeSearchResult;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
-import java.util.Iterator;
 
 public class EmployeeRepository {
     // List<Employee> - a collection that stores Employee objects
@@ -16,85 +19,176 @@ public class EmployeeRepository {
     // private - prevents other classes to directly accessing the list
     // final - prevents assigning different list to the employees variable
     private final List<Employee> employees = new ArrayList<>();
-    public EmployeeOperationResult addEmployee(Employee employee){
-        employees.add(employee);
-        return EmployeeOperationResult.SUCCESS;
-    }
-    public List<Employee> getEmployees(){
-        return new ArrayList<>(employees);
-    }
-    public Employee getEmployeeById(int id){
-        for(Employee e: employees){
-            if(e.getEmployeeId().equals(id)) {
-                return e;
-            }
-        }
-        return null;
-    }
-    public EmployeeOperationResult updateEmployee(int id, String name, String department, BigDecimal salary){
-        Employee employee = getEmployeeById(id);
-        if (employee == null) {
-            return EmployeeOperationResult.EMPLOYEE_NOT_FOUND;
-        }
-        employee.setEmployeeName(name);
-        employee.setDepartment(department);
-        employee.setSalary(salary);
-        return EmployeeOperationResult.SUCCESS;
-    }
-    public EmployeeOperationResult deleteEmployee(int id){
-        Iterator<Employee> iterator = employees.iterator();
-        while(iterator.hasNext()){
-            Employee e = iterator.next();
-            if(e.getEmployeeId().equals(id)) {
-                iterator.remove();
+    public EmployeeOperationResult addEmployee(Employee employee) throws SQLException{
+        String sql = """
+                    INSERT INTO employees
+                    (id, employee_name, department, salary)
+                    VALUES (?, ?, ?, ?)
+                """;
+        try(Connection connection  = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+            statement.setInt(1, employee.getEmployeeId());
+            statement.setString(2, employee.getEmployeeName());
+            statement.setString(3, employee.getDepartment());
+            statement.setBigDecimal(4, employee.getSalary());
+            int rowInsertId = statement.executeUpdate();
+            if(rowInsertId == 1){
                 return EmployeeOperationResult.SUCCESS;
             }
+            return EmployeeOperationResult.INVALID_EMPLOYEE;
         }
-        return EmployeeOperationResult.EMPLOYEE_NOT_FOUND;
     }
-    public List<Employee> getEmployeesByDepartment(String department){
-        if(department == null ||  department.isBlank()){
-            return new ArrayList<>();
-        }
-        List<Employee> departmentEmployeeList = new ArrayList<>();
-        for(Employee e: employees){
-            // if(e.getDepartment().equalsIgnoreCase(department)) this can throw NullPointerException so we need to add null check
-            if(e.getDepartment() != null && e.getDepartment().equalsIgnoreCase(department)){// equalsIgnoreCase ignores case sensitivity
-                departmentEmployeeList.add(e);
+    public List<Employee> getEmployees() throws SQLException{
+        String sql = """
+                    SELECT id, employee_name, department, salary
+                    FROM employees
+                """;
+        List<Employee> employees  = new ArrayList<>();
+        try(Connection connection  = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql);
+            ResultSet resultSet = statement.executeQuery()){
+            while(resultSet.next()){
+                Employee employee = new Employee(
+                    resultSet.getInt("id"),
+                    resultSet.getString("employee_name"),
+                    resultSet.getString("department"),
+                    resultSet.getBigDecimal("salary")
+                );
+                employees.add(employee);
             }
         }
-        return departmentEmployeeList;
+        return employees;
+    }
+    public Employee getEmployeeById(int id) throws SQLException{
+        String sql = """
+                SELECT id, employee_name, department, salary
+                FROM employees WHERE id = ?
+                """;
+        try(Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+            statement.setInt(1, id);
+            try(ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    Employee employee = new Employee(
+                            resultSet.getInt("id"),
+                            resultSet.getString("employee_name"),
+                            resultSet.getString("department"),
+                            resultSet.getBigDecimal("salary")
+                    );
+                    return employee;
+                }
+                return null;
+            }
+        }
+    }
+    public EmployeeOperationResult updateEmployee(int id, String name, String department, BigDecimal salary) throws SQLException{
+        String sql = """
+                    UPDATE employees SET employee_name = ?, department = ?, salary = ? 
+                    WHERE id = ?
+                """;
+        try(Connection connection  = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql);
+        ){
+            statement.setString(1, name);
+            statement.setString(2, department);
+            statement.setBigDecimal(3, salary);
+            statement.setInt(4, id);
+            int rowsUpdated = statement.executeUpdate();
+            if(rowsUpdated == 1){
+                return EmployeeOperationResult.SUCCESS;
+            }
+            return EmployeeOperationResult.EMPLOYEE_NOT_FOUND;
+        }
+    }
+    public EmployeeOperationResult deleteEmployee(int id) throws SQLException{
+        String sql = """
+                DELETE FROM employees WHERE id = ?
+                """;
+        try(Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)
+        ){
+            statement.setInt(1, id);
+            int rowsDeleted = statement.executeUpdate();
+            if(rowsDeleted == 1) {
+                return EmployeeOperationResult.SUCCESS;
+            }
+            return EmployeeOperationResult.EMPLOYEE_NOT_FOUND;
+        }
+    }
+    public List<Employee> getEmployeesByDepartment(String department) throws SQLException{
+        List<Employee> employees = new ArrayList<>();
+        String sql = """
+                SELECT id, employee_name, department, salary
+                FROM employees WHERE department = ?
+                """;
+        try(Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+            statement.setString(1, department);
+            try(ResultSet resultSet = statement.executeQuery()){
+                while(resultSet.next()){
+                    Employee employee = new Employee(
+                            resultSet.getInt("id"),
+                            resultSet.getString("employee_name"),
+                            resultSet.getString("department"),
+                            resultSet.getBigDecimal("salary")
+                    );
+                    employees.add(employee);
+                }
+            }
+        }
+        return employees;
     }
 
-    public Employee getHighestSalaryEmployee(){
-        if(employees.isEmpty()){
+    public Employee getHighestSalaryEmployee() throws SQLException{
+        String sql = """
+                SELECT id, employee_name, department, salary
+                FROM employees
+                ORDER BY salary DESC LIMIT 1
+                """;
+        try(Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql);
+            ResultSet resultSet = statement.executeQuery()
+        ){
+            if(resultSet.next()){
+                Employee employee = new Employee(
+                        resultSet.getInt("id"),
+                        resultSet.getString("employee_name"),
+                        resultSet.getString("department"),
+                        resultSet.getBigDecimal("salary")
+                );
+                return employee;
+            }
             return null;
         }
-        Employee highestSalaryEmployee = employees.get(0);
-        for(Employee e: employees){
-//            if(e.getSalary() > highestSalaryEmployee.getSalary()){
-            if(e.getSalary().compareTo(highestSalaryEmployee.getSalary()) > 0){
-                highestSalaryEmployee = e;
-            }
-        }
-        return highestSalaryEmployee;
     }
 
-    public List<Employee> getTopPaidEmployees(int count){
-        if(count <= 0){
-            return new ArrayList<>();
+    public List<Employee> getTopPaidEmployees(int count) throws SQLException{
+        List<Employee> employees = new ArrayList<>();
+        String sql = """
+                SELECT id, employee_name, department, salary
+                FROM employees
+                ORDER BY salary DESC
+                LIMIT ?
+                """;
+        try(Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql);
+        ){
+            statement.setInt(1, count);
+            try(ResultSet resultSet = statement.executeQuery()){
+                while(resultSet.next()){
+                    Employee employee = new Employee(
+                        resultSet.getInt("id"),
+                        resultSet.getString("employee_name"),
+                        resultSet.getString("department"),
+                        resultSet.getBigDecimal("salary")
+                    );
+                    employees.add(employee);
+                }
+            }
         }
-        Comparator<Employee> comparator = (e1, e2) -> e2.getSalary().compareTo(e1.getSalary());
-        // we need to get the employees in descending, highest to lowest depending on their salaries
-        List<Employee> sortedEmployees = new ArrayList<>(employees);
-        sortedEmployees.sort(comparator);
-        if(sortedEmployees.size() > count) {
-//            sortedEmployees = sortedEmployees.subList(0, count);
-            return sortedEmployees.subList(0, Math.min(count, sortedEmployees.size()));
-        }
-        return sortedEmployees;
+        return employees;
     }
-    public EmployeeSearchResult searchEmployeeById(int id){
+    public EmployeeSearchResult searchEmployeeById(int id) throws SQLException{
         if(id <= 0){
             return new EmployeeSearchResult(EmployeeOperationResult.INVALID_ID, null);
         }
