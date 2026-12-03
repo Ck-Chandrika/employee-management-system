@@ -1,4 +1,5 @@
 package com.example.employee.repository;
+import com.example.employee.config.TestDatabaseConnection;
 import com.example.employee.enums.EmployeeOperationResult;
 import com.example.employee.model.Employee;
 import com.example.employee.model.EmployeeSearchResult;
@@ -6,6 +7,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,8 +19,12 @@ public class EmployeeRepositoryTest {
     private EmployeeRepository repository;
 
     @BeforeEach
-    void setUp() {
-        repository = new EmployeeRepository();
+    void setUp() throws SQLException {
+        try(Connection connection = TestDatabaseConnection.getConnection();
+            Statement statement = connection.createStatement()){
+            statement.executeUpdate("DELETE FROM employees;");
+        }
+        repository = new EmployeeRepository(TestDatabaseConnection::getConnection);
     }
 
     private Employee createEmployee(int id, String name, String department, BigDecimal salary) {
@@ -23,7 +32,7 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldAddEmployeeSuccessfully() {
+    void shouldAddEmployeeSuccessfully() throws SQLException {
         Employee employee = createEmployee(101, "Chandrika", "Software", new BigDecimal("25000000"));
         EmployeeOperationResult result = repository.addEmployee(employee);
         assertEquals(EmployeeOperationResult.SUCCESS, result);
@@ -31,7 +40,7 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldReturnAllEmployees() {
+    void shouldReturnAllEmployees() throws SQLException {
         repository.addEmployee(createEmployee(101, "Chandrika", "Software", new BigDecimal("25000000")));
         repository.addEmployee(createEmployee(102, "Ravi Teja", "Software", new BigDecimal("26000000")));
         List<Employee> employees = repository.getEmployees();
@@ -39,7 +48,7 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldReturnEmployeeById() {
+    void shouldReturnEmployeeById() throws SQLException {
         Employee employee = createEmployee(101, "Chandrika", "Software", new BigDecimal("25000000"));
         repository.addEmployee(employee);
         Employee result = repository.getEmployeeById(101);
@@ -48,29 +57,29 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldReturnNullWhenEmployeeIdDoesNotExists() {
+    void shouldReturnNullWhenEmployeeIdDoesNotExists() throws SQLException {
         Employee result = repository.getEmployeeById(999);
         assertNull(result);
     }
 
     @Test
-    void shouldUpdateEmployeeSuccessfully() {
+    void shouldUpdateEmployeeSuccessfully() throws SQLException {
         repository.addEmployee(createEmployee(101, "Chandrika", "Software", new BigDecimal("25000000")));
         EmployeeOperationResult result = repository.updateEmployee(101, "Chandrika Kammadanam", "Software Engineering", new BigDecimal("26000000"));
         Employee updatedEmployee = repository.getEmployeeById(101);
         assertEquals(EmployeeOperationResult.SUCCESS, result);
         assertEquals("Software Engineering", updatedEmployee.getDepartment());
-        assertEquals(new BigDecimal("26000000"), updatedEmployee.getSalary());
+        assertEquals(0, new BigDecimal("26000000").compareTo(updatedEmployee.getSalary()));
     }
 
     @Test
-    void shouldReturnNotFoundWhenUpdatingMissingEmployee() {
+    void shouldReturnNotFoundWhenUpdatingMissingEmployee() throws SQLException {
         EmployeeOperationResult result = repository.updateEmployee(999, "Chandrika", "Software", new BigDecimal("25000000"));
         assertEquals(EmployeeOperationResult.EMPLOYEE_NOT_FOUND, result);
     }
 
     @Test
-    void shouldDeleteEmployeeSuccessfully() {
+    void shouldDeleteEmployeeSuccessfully() throws SQLException {
         repository.addEmployee(createEmployee(101, "Chandrika", "Software", new BigDecimal("25000000")));
         EmployeeOperationResult result = repository.deleteEmployee(101);
         assertEquals(EmployeeOperationResult.SUCCESS, result);
@@ -78,13 +87,13 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenDeletingMissingEmployee() {
+    void shouldReturnNotFoundWhenDeletingMissingEmployee() throws SQLException {
         EmployeeOperationResult result = repository.deleteEmployee(999);
         assertEquals(EmployeeOperationResult.EMPLOYEE_NOT_FOUND, result);
     }
 
     @Test
-    void shouldFindEmployeesByDepartmentIgnoringCase() {
+    void shouldFindEmployeesByDepartmentIgnoringCase() throws SQLException {
         repository.addEmployee(createEmployee(101, "Chandrika", "Software", new BigDecimal("25000000")));
         repository.addEmployee(createEmployee(102, "Ravi Teja", "IT", new BigDecimal("26000000")));
         List<Employee> employees = repository.getEmployeesByDepartment("software");
@@ -93,30 +102,30 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldReturnEmptyListForBlankDepartment() {
+    void shouldReturnEmptyListForBlankDepartment() throws SQLException {
         List<Employee> employees = repository.getEmployeesByDepartment(" ");
         assertTrue(employees.isEmpty());
     }
 
     @Test
-    void shouldReturnHighestPaidEmployee() {
+    void shouldReturnHighestPaidEmployee() throws SQLException {
         repository.addEmployee(createEmployee(101,  "Chandrika", "Software", new BigDecimal("24000000")));
         repository.addEmployee(createEmployee(102, "Ravi Teja",  "Software", new BigDecimal("26000000")));
         repository.addEmployee(createEmployee(103, "Chandrika", "Software", new BigDecimal("25000000")));
         Employee employee = repository.getHighestSalaryEmployee();
         assertNotNull(employee);
         assertEquals(102, employee.getEmployeeId());
-        assertEquals(new BigDecimal("26000000"), employee.getSalary());
+        assertEquals(0, new BigDecimal("26000000").compareTo(employee.getSalary()));
     }
 
     @Test
-    void shouldReturnNullWhenNoEmployeesExistsForHighestSalary() {
+    void shouldReturnNullWhenNoEmployeesExistsForHighestSalary() throws SQLException {
         Employee result = repository.getHighestSalaryEmployee();
         assertNull(result);
     }
 
     @Test
-    void shouldReturnTopPaidEmployeesInDescendingOrder() {
+    void shouldReturnTopPaidEmployeesInDescendingOrder() throws SQLException {
         repository.addEmployee(createEmployee(101, "Chandrika", "Software", new BigDecimal("24000000")));
         repository.addEmployee(createEmployee(102, "Ravi Teja", "IT", new BigDecimal("26000000")));
         repository.addEmployee(createEmployee(103, "Priya", "HR", new BigDecimal("25000000")));
@@ -127,13 +136,13 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldReturnEmptyListWhenTopPaidCountIsZeroOrNegative() {
+    void shouldReturnEmptyListWhenTopPaidCountIsZeroOrNegative() throws SQLException {
         assertTrue(repository.getTopPaidEmployees(0).isEmpty());
         assertTrue(repository.getTopPaidEmployees(-1).isEmpty());
     }
 
     @Test
-    void shouldReturnSuccessWhenSearchingForExistingEmployee() {
+    void shouldReturnSuccessWhenSearchingForExistingEmployee() throws SQLException {
         repository.addEmployee(createEmployee(101, "Chandrika", "Software", new BigDecimal("25000000")));
         EmployeeSearchResult result = repository.searchEmployeeById(101);
         assertEquals(EmployeeOperationResult.SUCCESS, result.getResult());
@@ -141,14 +150,14 @@ public class EmployeeRepositoryTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenSearchingForMissingEmployee() {
+    void shouldReturnNotFoundWhenSearchingForMissingEmployee() throws SQLException {
         EmployeeSearchResult result = repository.searchEmployeeById(123123);
         assertEquals(EmployeeOperationResult.EMPLOYEE_NOT_FOUND, result.getResult());
         assertNull(result.getEmployee());
     }
 
     @Test
-    void shouldReturnInvalidIdWhenSearchingWithInvalidId() {
+    void shouldReturnInvalidIdWhenSearchingWithInvalidId() throws SQLException {
         EmployeeSearchResult result = repository.searchEmployeeById(0);
         assertEquals(EmployeeOperationResult.INVALID_ID, result.getResult());
         assertNull(result.getEmployee());

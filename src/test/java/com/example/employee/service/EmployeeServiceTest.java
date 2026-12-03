@@ -1,5 +1,6 @@
 package com.example.employee.service;
 
+import com.example.employee.config.TestDatabaseConnection;
 import com.example.employee.enums.EmployeeOperationResult;
 import com.example.employee.exceptions.InvalidDepartmentException;
 import com.example.employee.exceptions.InvalidSalaryException;
@@ -12,6 +13,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,8 +24,13 @@ public class EmployeeServiceTest {
     private EmployeeService service;
 
     @BeforeEach
-    void setup() {
-        repository = new EmployeeRepository();
+    void setup() throws SQLException {
+        try(Connection connection = TestDatabaseConnection.getConnection();
+            Statement statement = connection.createStatement();
+        ){
+            statement.executeUpdate("DELETE FROM employees;");
+        }
+        repository = new EmployeeRepository(TestDatabaseConnection::getConnection);
         service = new EmployeeService(repository);
     }
 
@@ -30,14 +39,14 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void shouldAddEmployeeSuccessfully() throws InvalidSalaryException {
+    void shouldAddEmployeeSuccessfully() throws InvalidSalaryException, SQLException {
         EmployeeOperationResult result = service.addEmployee(createEmployee());
         assertEquals(EmployeeOperationResult.SUCCESS, result);
         assertNotNull(repository.getEmployeeById(101));
     }
 
     @Test
-    void shouldRejectDuplicateEmployeeId() throws InvalidSalaryException {
+    void shouldRejectDuplicateEmployeeId() throws InvalidSalaryException, SQLException {
         service.addEmployee(createEmployee());
         Employee duplicateEmployee = new Employee(101, "Ravi Teja", "Software", new BigDecimal("25000000"));
         EmployeeOperationResult result = service.addEmployee(duplicateEmployee);
@@ -45,48 +54,48 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void shouldRejectInvalidSalary() {
+    void shouldRejectInvalidSalary() throws SQLException {
         Employee employee = new Employee(101, "Chandrika", "Software", new BigDecimal("-25000000"));
         assertThrows(InvalidSalaryException.class, () -> service.addEmployee(employee));
         assertTrue(repository.getEmployees().isEmpty());
     }
 
     @Test
-    void shouldUpdateEmployeeSuccessfully() throws InvalidSalaryException {
+    void shouldUpdateEmployeeSuccessfully() throws InvalidSalaryException, SQLException {
         service.addEmployee(createEmployee());
         EmployeeOperationResult result = service.updateEmployee(101, "Chandrika 1", "Software 1", new BigDecimal("25000000"));
         assertEquals(EmployeeOperationResult.SUCCESS, result);
         Employee updated = repository.getEmployeeById(101);
         assertEquals("Chandrika 1", updated.getEmployeeName());
         assertEquals("Software 1", updated.getDepartment());
-        assertEquals(new BigDecimal("25000000"), updated.getSalary());
+        assertEquals(0, new BigDecimal("25000000").compareTo(updated.getSalary()));
     }
 
     @Test
-    void shouldNotUpdateEmployeeWhenSalaryIsInvalid() throws  InvalidSalaryException {
+    void shouldNotUpdateEmployeeWhenSalaryIsInvalid() throws  InvalidSalaryException, SQLException {
         service.addEmployee(createEmployee());
         assertThrows(InvalidSalaryException.class, () -> service.updateEmployee(101, "Chandrika 2", "IT", new BigDecimal("-123123")));
         Employee employee = repository.getEmployeeById(101);
         assertEquals("Chandrika", employee.getEmployeeName());
         assertEquals("Software", employee.getDepartment());
-        assertEquals(new BigDecimal("25000000"), employee.getSalary());
+        assertEquals(0, new BigDecimal("25000000").compareTo(employee.getSalary()));
     }
 
     @Test
-    void shouldReturnEmployeeNotFoundWhenUpdatingUnknownId() throws InvalidSalaryException {
+    void shouldReturnEmployeeNotFoundWhenUpdatingUnknownId() throws InvalidSalaryException, SQLException {
         EmployeeOperationResult result = service.updateEmployee(102, "Chandrika", "Software", new BigDecimal("25000000"));
         assertEquals(EmployeeOperationResult.EMPLOYEE_NOT_FOUND, result);
     }
 
     @Test
-    void shouldRejectInvalidDepartmentDuringUpdate() throws InvalidSalaryException {
+    void shouldRejectInvalidDepartmentDuringUpdate() throws InvalidSalaryException, SQLException {
         service.addEmployee(createEmployee());
         EmployeeOperationResult result = service.updateEmployee(101, "Chandrika", " ", new BigDecimal("26000000"));
         assertEquals(EmployeeOperationResult.INVALID_DEPARTMENT, result);
     }
 
     @Test
-    void shouldDeleteEmployeeSuccessfully() throws InvalidSalaryException {
+    void shouldDeleteEmployeeSuccessfully() throws InvalidSalaryException, SQLException {
         service.addEmployee(createEmployee());
         EmployeeOperationResult result = service.deleteEmployee(101);
         assertEquals(EmployeeOperationResult.SUCCESS, result);
@@ -94,46 +103,46 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void shouldReturnInvalidIdWhenDeletingWithZero() {
+    void shouldReturnInvalidIdWhenDeletingWithZero() throws SQLException {
         EmployeeOperationResult result = service.deleteEmployee(0);
         assertEquals(EmployeeOperationResult.INVALID_ID, result);
     }
 
     @Test
-    void shouldRejectInvalidEmployeeId() throws InvalidSalaryException {
+    void shouldRejectInvalidEmployeeId() throws InvalidSalaryException, SQLException {
         Employee employee = new Employee(0, "Chandrika", "Software", new BigDecimal("25000000"));
         EmployeeOperationResult result = service.addEmployee(employee);
         assertEquals(EmployeeOperationResult.INVALID_ID, result);
     }
 
     @Test
-    void shouldRejectInvalidEmployeeName() throws InvalidSalaryException {
+    void shouldRejectInvalidEmployeeName() throws InvalidSalaryException, SQLException {
         Employee employee = new Employee(101, " ", "Software", new BigDecimal("25000000"));
         EmployeeOperationResult result = service.addEmployee(employee);
         assertEquals(EmployeeOperationResult.INVALID_NAME, result);
     }
 
     @Test
-    void shouldRejectInvalidDepartment() throws InvalidSalaryException {
+    void shouldRejectInvalidDepartment() throws InvalidSalaryException, SQLException {
         Employee employee = new Employee(101, "Chandrika", " ", new BigDecimal("25000000"));
         EmployeeOperationResult result = service.addEmployee(employee);
         assertEquals(EmployeeOperationResult.INVALID_DEPARTMENT, result);
     }
 
     @Test
-    void shouldRejectNullEmployee() throws InvalidSalaryException {
+    void shouldRejectNullEmployee() throws InvalidSalaryException,  SQLException {
         EmployeeOperationResult result = service.addEmployee(null);
         assertEquals(EmployeeOperationResult.INVALID_EMPLOYEE, result);
     }
 
     @Test
-    void shouldReturnEmployeeNotFoundWhenDeletingUnknownId() throws InvalidSalaryException {
+    void shouldReturnEmployeeNotFoundWhenDeletingUnknownId() throws InvalidSalaryException, SQLException {
         EmployeeOperationResult result = service.deleteEmployee(12313);
         assertEquals(EmployeeOperationResult.EMPLOYEE_NOT_FOUND, result);
     }
 
     @Test
-    void shouldFindExistingEmployee() throws InvalidSalaryException {
+    void shouldFindExistingEmployee() throws InvalidSalaryException, SQLException {
         service.addEmployee(createEmployee());
         EmployeeSearchResult result = service.searchEmployeeById(101);
         assertEquals(EmployeeOperationResult.SUCCESS, result.getResult());
@@ -142,7 +151,7 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void shouldReturnEmployeeNotFoundWhenSearchingUnknownId() throws InvalidSalaryException {
+    void shouldReturnEmployeeNotFoundWhenSearchingUnknownId() throws InvalidSalaryException,  SQLException {
         EmployeeSearchResult result = service.searchEmployeeById(999);
         assertEquals(EmployeeOperationResult.EMPLOYEE_NOT_FOUND, result.getResult());
         assertNull(result.getEmployee());
@@ -173,7 +182,7 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void shouldNotModifyOtherEmployeesDuringUpdate() throws InvalidSalaryException {
+    void shouldNotModifyOtherEmployeesDuringUpdate() throws InvalidSalaryException,  SQLException {
         service.addEmployee(createEmployee());
         Employee secondEmployee = new Employee(102, "Chandrika 1", "Software 1", new BigDecimal("26000000"));
         service.addEmployee(secondEmployee);
@@ -181,6 +190,6 @@ public class EmployeeServiceTest {
         Employee unchanged = repository.getEmployeeById(102);
         assertEquals("Chandrika 1", unchanged.getEmployeeName());
         assertEquals("Software 1", unchanged.getDepartment());
-        assertEquals(new BigDecimal("26000000"), unchanged.getSalary());
+        assertEquals(0, new BigDecimal("26000000").compareTo(unchanged.getSalary()));
     }
 }

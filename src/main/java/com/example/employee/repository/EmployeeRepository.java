@@ -1,5 +1,6 @@
 package com.example.employee.repository;
 
+import com.example.employee.config.ConnectionProvider;
 import com.example.employee.config.DatabaseConnection;
 import com.example.employee.enums.EmployeeOperationResult;
 import com.example.employee.model.Employee;
@@ -14,13 +15,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EmployeeRepository {
+    private final ConnectionProvider connectionProvider;
+    public EmployeeRepository(){
+//        this(DatabaseConnection::getConnection);
+        ConnectionProvider provider = DatabaseConnection::getConnection;
+        this.connectionProvider = provider;
+    }
+    public EmployeeRepository(ConnectionProvider connectionProvider){
+        this.connectionProvider = connectionProvider;
+    }
     public EmployeeOperationResult addEmployee(Employee employee) throws SQLException{
         String sql = """
                     INSERT INTO employees
                     (id, employee_name, department, salary)
                     VALUES (?, ?, ?, ?)
                 """;
-        try(Connection connection  = DatabaseConnection.getConnection();
+        try(Connection connection  = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)){
             statement.setInt(1, employee.getEmployeeId());
             statement.setString(2, employee.getEmployeeName());
@@ -39,7 +49,7 @@ public class EmployeeRepository {
                     FROM employees
                 """;
         List<Employee> employees  = new ArrayList<>();
-        try(Connection connection  = DatabaseConnection.getConnection();
+        try(Connection connection  = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql);
             ResultSet resultSet = statement.executeQuery()){
             while(resultSet.next()){
@@ -59,7 +69,7 @@ public class EmployeeRepository {
                 SELECT id, employee_name, department, salary
                 FROM employees WHERE id = ?
                 """;
-        try(Connection connection = DatabaseConnection.getConnection();
+        try(Connection connection = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)){
             statement.setInt(1, id);
             try(ResultSet resultSet = statement.executeQuery()) {
@@ -81,7 +91,7 @@ public class EmployeeRepository {
                     UPDATE employees SET employee_name = ?, department = ?, salary = ? 
                     WHERE id = ?
                 """;
-        try(Connection connection  = DatabaseConnection.getConnection();
+        try(Connection connection  = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql);
         ){
             statement.setString(1, name);
@@ -99,7 +109,7 @@ public class EmployeeRepository {
         String sql = """
                 DELETE FROM employees WHERE id = ?
                 """;
-        try(Connection connection = DatabaseConnection.getConnection();
+        try(Connection connection = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)
         ){
             statement.setInt(1, id);
@@ -116,7 +126,7 @@ public class EmployeeRepository {
                 SELECT id, employee_name, department, salary
                 FROM employees WHERE department = ?
                 """;
-        try(Connection connection = DatabaseConnection.getConnection();
+        try(Connection connection = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)){
             statement.setString(1, department);
             try(ResultSet resultSet = statement.executeQuery()){
@@ -140,7 +150,7 @@ public class EmployeeRepository {
                 FROM employees
                 ORDER BY salary DESC LIMIT 1
                 """;
-        try(Connection connection = DatabaseConnection.getConnection();
+        try(Connection connection = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql);
             ResultSet resultSet = statement.executeQuery()
         ){
@@ -158,6 +168,9 @@ public class EmployeeRepository {
     }
 
     public List<Employee> getTopPaidEmployees(int count) throws SQLException{
+        if (count <= 0) {
+            return new ArrayList<>();
+        }
         List<Employee> employees = new ArrayList<>();
         String sql = """
                 SELECT id, employee_name, department, salary
@@ -165,7 +178,7 @@ public class EmployeeRepository {
                 ORDER BY salary DESC
                 LIMIT ?
                 """;
-        try(Connection connection = DatabaseConnection.getConnection();
+        try(Connection connection = connectionProvider.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql);
         ){
             statement.setInt(1, count);
